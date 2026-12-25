@@ -71,6 +71,7 @@ function sound(midi) {
 function reset() {
   cancelAnimationFrame(frame);
   phase = "ready";
+  document.querySelector('meta[name="theme-color"]').content = "#f4f0e6";
   now = 0;
   g = game();
   bag = [];
@@ -84,10 +85,17 @@ function reset() {
   $("best").textContent = "BEST  " + best().toLocaleString();
   $("xp").textContent = "TOTAL  " + xp() + " XP";
   $("audio").textContent = data.mute ? "音 OFF" : "音 ON";
-  $("start").textContent = "▶ スタート";
+  $("setup").hidden = false;
+  $("play").hidden = true;
+  $("description").textContent = [
+    "指板に示された音を、12の音名から選びます。",
+    "指定された音を指板から1つ探します。",
+    "指定された音を範囲内ですべて探します。",
+    "指定された弦から音を1つ探します。",
+    "4種類の問題が順番を変えて登場します。",
+  ][mode.selectedIndex];
   $("skip").disabled = true;
   for (const el of [...config, $("settings"), $("stats")]) el.disabled = false;
-  next();
   hud();
 }
 function next() {
@@ -134,29 +142,22 @@ function promptText() {
   const { type, target: p, labels, correct, found } = q,
     n = labels[p.n];
   $("question").textContent = [
-    "光っている位置の音名は？",
-    n + " を1つ探せ",
-    n + " を全部探せ　残り " + (correct.length - found.size),
-    p.s + 1 + "弦の " + n + " を探せ",
+    "この音は？",
+    n + " を探す",
+    n + "　残り " + (correct.length - found.size),
+    p.s + 1 + "弦の " + n + " を探す",
   ][type];
-  $("hint").textContent =
-    feedback ||
-    (phase === "ready"
-      ? "最初の回答でスタート"
-      : type
-        ? "指板をタップ"
-        : "12音から選択");
+  $("hint").textContent = feedback;
 }
 function draw() {
+  if (!q || $("play").hidden) return;
   vertical = data.dir === 2 || (!data.dir && innerWidth < innerHeight);
-  const count = cells.length / 25,
-    L = vertical ? Math.max(310, innerHeight - 425) : board.clientWidth - 38;
-  const width = vertical
-    ? Math.min(board.clientWidth - 32, 270)
-    : Math.min(266, Math.max(124, count * 32));
-  const w = vertical ? width + 48 : L + 38,
-    h = vertical ? L + 38 : width + 32;
-  board.style.height = h + "px";
+  const count = cells.length / 25;
+  const w = board.clientWidth,
+    h = board.clientHeight;
+  const L = (vertical ? h : w) - 38;
+  const width = vertical ? w - 48 : h - 32;
+  if (L <= 32 || width <= 0) return;
   const unit = width / count,
     edge = (f) => 32 + ((L - 32) * (1 - 2 ** (-f / 12))) / 0.75;
   const xy = (a, b) =>
@@ -260,23 +261,11 @@ function draw() {
 }
 function hud() {
   $("time").textContent = Math.max(0, g.end - now).toFixed(1);
-  $("score").textContent = String(g.score).padStart(6, "0");
+  $("score").textContent = g.score.toLocaleString();
   $("combo").textContent = g.combo;
   $("mult").textContent = g.fever
     ? " FEVER ×3　" + Math.ceil(g.fever - now) + "s"
-    : " ×" + Math.min(2, 1 + 0.2 * Math.floor(g.combo / 5)).toFixed(1);
-  $("meter").style.width =
-    Math.max(0, Math.min(100, ((g.end - now) / 60) * 100)) + "%";
-  document.body.style.setProperty(
-    "--a",
-    g.fever
-      ? "#ff89df"
-      : g.combo >= 20
-        ? "#ffcf55"
-        : g.combo >= 10
-          ? "#bb99ff"
-          : "#3af5dc",
-  );
+    : "";
 }
 function update() {
   now = clock();
@@ -295,13 +284,16 @@ function start() {
   phase = "run";
   origin = performance.now();
   $("skip").disabled = false;
-  $("start").textContent = "Ⅱ 一時停止";
+  document.querySelector('meta[name="theme-color"]').content = "#141715";
+  $("setup").hidden = true;
+  $("play").hidden = false;
+  next();
+  $("pause").focus({ preventScroll: true });
   for (const el of [...config, $("settings"), $("stats")]) el.disabled = true;
   promptText();
   loop();
 }
 function answer(n, p, skip = false) {
-  if (phase === "ready") start();
   if (phase !== "run" || !update()) return;
   if (!skip) sound((p || q.target).midi);
   if (p && (q.found.has(p.id) || p.f > [5, 12, 24][level.selectedIndex])) {
@@ -407,6 +399,7 @@ function end() {
       " コンボ</p><p>+" +
       entry.xp +
       ' XP</p><button id="retry">もう一度</button>',
+    "選択画面へ",
   );
   $("retry").onclick = () => {
     panel.close();
@@ -418,7 +411,10 @@ function pause() {
   paused = clock();
   phase = "pause";
   cancelAnimationFrame(frame);
-  show('<h2>一時停止</h2><button id="quit">プレイを破棄</button>', "再開");
+  show(
+    '<h2>一時停止</h2><button id="quit">終了して選択画面へ</button>',
+    "再開",
+  );
   $("quit").onclick = () => {
     phase = "over";
     panel.close();
@@ -432,8 +428,8 @@ panel.onclose = () => {
   } else if (phase === "over") reset();
 };
 $("close").onclick = () => panel.close();
-$("start").onclick = () =>
-  phase === "ready" ? start() : phase === "run" && pause();
+$("start").onclick = () => start();
+$("pause").onclick = () => phase === "run" && pause();
 $("skip").onclick = () => answer(null, null, true);
 document.onvisibilitychange = () => {
   if (document.hidden && phase === "run") pause();
@@ -549,6 +545,7 @@ function pointer(e) {
     },
     { d: Infinity },
   );
+  if (focusId === string.i + fret) return;
   focusId = string.i + fret;
   const p = cells[focusId];
   $("hint").textContent = p.s + 1 + "弦 " + p.f + "F";
@@ -616,7 +613,11 @@ board.onkeydown = (e) => {
   $("hint").textContent = s + 1 + "弦 " + f + "F";
   draw();
 };
-window.onresize = draw;
+window.onresize = () => {
+  focusId = null;
+  draw();
+};
+if (window.ResizeObserver) new ResizeObserver(draw).observe(board);
 reset();
 if ("serviceWorker" in navigator)
   navigator.serviceWorker

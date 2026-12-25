@@ -3,56 +3,101 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#080e14" />
+    <meta name="theme-color" content="#f4f0e6" />
     <title>Fret Rush | 指板トレーニング</title>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon.svg" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <header>
-      <div class="brand">
-        <img src="icon.svg" width="38" alt="" />FRET<span>RUSH</span>
-      </div>
-      <div class="tools">
-        <button id="audio" aria-label="音の切替">音 ON</button
-        ><button id="stats">記録</button><button id="settings">設定</button>
-      </div>
-    </header>
-    <main>
-      <section class="bar">
-        <select id="inst" aria-label="楽器"></select
-        ><select id="mode" aria-label="モード">
-          <option>音名当て</option>
-          <option>位置当て</option>
-          <option>全位置当て</option>
-          <option>弦指定当て</option>
-          <option>ランダム</option></select
-        ><select id="level" aria-label="難易度">
-          <option>初級 · 0–5F</option>
-          <option>中級 · 0–12F</option>
-          <option>上級 · 0–24F</option></select
-        ><small id="tuning"></small>
-      </section>
-      <div class="hud">
-        <div><label>TIME</label><b id="time">60.0</b><small> s</small></div>
-        <div><label>SCORE</label><b id="score">000000</b></div>
-        <div>
-          <label>COMBO</label><b id="combo">0</b><small id="mult"> ×1</small>
+    <main id="setup">
+      <header>
+        <span>指板トレーニング</span>
+        <nav>
+          <button id="audio">音 ON</button><button id="stats">記録</button
+          ><button id="settings">設定</button>
+        </nav>
+      </header>
+      <div class="sheet">
+        <div class="cover">
+          <h1>Fret Rush</h1>
+          <svg viewBox="0 0 440 390" aria-hidden="true">
+            <g transform="rotate(27 210 220)">
+              <path
+                fill="#20594f"
+                d="M132 555V205Q132 179 108 160L93 65Q90 43 115 39L281 10Q303 5 305 28L309 145Q276 174 276 205V555Z"
+              />
+              <g stroke="#f4f0e6" stroke-width="2" fill="none">
+                <path stroke-width="9" d="M132 205H276" />
+                <path d="M132 295H276M132 378H276M132 456H276" />
+                <circle cx="204" cy="414" r="8" fill="#f4f0e6" />
+                <path
+                  d="M140 555V205L129 144M166 555V205L125 102M192 555V205L121 60M216 555V205L273 36M242 555V205L276 80M268 555V205L279 124"
+                />
+              </g>
+              <g id="peg">
+                <path d="M71 60H102" stroke="#20594f" stroke-width="9" />
+                <rect
+                  x="60"
+                  y="44"
+                  width="21"
+                  height="32"
+                  rx="7"
+                  fill="#20594f"
+                />
+                <circle cx="121" cy="60" r="10" fill="#f4f0e6" />
+                <circle cx="121" cy="60" r="5" fill="#20594f" />
+              </g>
+              <use href="#peg" x="4" y="42" />
+              <use href="#peg" x="8" y="84" />
+              <g transform="translate(394 -24) scale(-1 1)">
+                <use href="#peg" />
+                <use href="#peg" x="-3" y="44" />
+                <use href="#peg" x="-6" y="88" />
+              </g>
+            </g>
+          </svg>
         </div>
+        <section>
+          <label>楽器<select id="inst"></select></label>
+          <label
+            >出題形式<select id="mode">
+              <option>音名当て</option>
+              <option>位置当て</option>
+              <option>全位置当て</option>
+              <option>弦指定当て</option>
+              <option>ランダム</option>
+            </select></label
+          >
+          <label
+            >難易度<select id="level">
+              <option>初級　0–5F</option>
+              <option>中級　0–12F</option>
+              <option>上級　0–24F</option>
+            </select></label
+          >
+          <p id="description"></p>
+          <button id="start">スタート <span>→</span></button>
+          <div class="summary">
+            <span id="tuning"></span><span id="best"></span>
+          </div>
+        </section>
       </div>
-      <div class="track"><div id="meter"></div></div>
+      <footer><span id="xp"></span><span id="offline"></span></footer>
+    </main>
+    <main id="play" hidden>
+      <div class="hud">
+        <button id="pause" aria-label="一時停止">Ⅱ</button
+        ><b><span id="time"></span>秒</b><span><span id="score"></span> pt</span
+        ><span><span id="combo"></span>連続<small id="mult"></small></span
+        ><button id="skip">答えを見る</button>
+      </div>
       <div class="prompt">
-        <div id="question"></div>
-        <div id="hint"></div>
+        <strong id="question"></strong
+        ><span id="hint" aria-live="polite"></span>
       </div>
       <div id="board" tabindex="0" role="group" aria-label="指板"></div>
       <div id="answers"></div>
-      <div class="bottom">
-        <button id="skip">答えを見る</button><strong id="best"></strong
-        ><button id="start">▶ スタート</button>
-      </div>
-      <footer><span id="xp"></span><span id="offline"></span></footer>
     </main>
     <dialog id="panel">
       <div id="body"></div>

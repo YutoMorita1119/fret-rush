@@ -1,4 +1,4 @@
-const cache = "fret-rush-v2";
+const cache = "fret-rush-v3";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
