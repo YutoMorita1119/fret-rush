@@ -88,16 +88,67 @@ function reset() {
   $("setup").hidden = false;
   $("play").hidden = true;
   $("description").textContent = [
-    "指板に示された音を、12の音名から選びます。",
+    "音名をタップ。左フリックで♭、右で♯。",
     "指定された音を指板から1つ探します。",
     "指定された音を範囲内ですべて探します。",
     "指定された弦から音を1つ探します。",
-    "4種類の問題が順番を変えて登場します。",
+    "4種類を出題。音名は左フリックで♭、右で♯。",
   ][mode.selectedIndex];
   $("skip").disabled = true;
   for (const el of [...config, $("settings"), $("stats")]) el.disabled = false;
   hud();
 }
+function noteButton(name, pitch) {
+  const button = document.createElement("button");
+  button.textContent = name;
+  button.setAttribute("aria-label", name + "、左でフラット、右でシャープ");
+  let drag;
+  function offset(e) {
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y;
+    if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) return null;
+    return Math.abs(dx) < 16 ? 0 : Math.sign(dx);
+  }
+  function clear() {
+    drag = null;
+    button.textContent = name;
+    delete button.dataset.preview;
+  }
+  function submit(delta) {
+    if (delta !== null && phase === "run") answer((pitch + delta + 12) % 12);
+  }
+  button.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0 || phase !== "run") return;
+    button.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  };
+  button.onpointermove = (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const d = offset(e);
+    const preview = d === null ? "取消" : name + ["♭", "", "♯"][d + 1];
+    button.textContent = preview;
+    button.dataset.preview = preview;
+  };
+  button.onpointerup = (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const delta = offset(e);
+    clear();
+    submit(delta);
+  };
+  button.onlostpointercapture = button.onpointercancel = clear;
+  button.oncontextmenu = (e) => e.preventDefault();
+  // Keyboard and assistive clicks have no pointer sequence.
+  button.onclick = (e) => {
+    if (e.detail === 0) submit(0);
+  };
+  button.onkeydown = (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    if (!e.repeat) submit(e.key === "ArrowLeft" ? -1 : 1);
+  };
+  return button;
+}
+
 function next() {
   let type = mode.selectedIndex;
   if (type === 4) {
@@ -127,14 +178,10 @@ function next() {
   };
   focusId = null;
   $("answers").replaceChildren();
-  if (!type)
-    q.labels.forEach((name, n) => {
-      const b = document.createElement("button");
-      b.textContent = name;
-      b.className = name.length > 1 ? "sharp" : "";
-      b.onclick = () => answer(n);
-      $("answers").append(b);
-    });
+  if (!type) {
+    for (const n of [0, 2, 4, 5, 7, 9, 11])
+      $("answers").append(noteButton(names[0][n], n));
+  }
   promptText();
   draw();
 }

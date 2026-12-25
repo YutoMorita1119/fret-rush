@@ -184,11 +184,16 @@ footer {
 }
 #answers:not(:empty) {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
   padding: 6px 1% 12px;
 }
 #answers button {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  position: relative;
   font-size: clamp(16px, 2vw, 23px);
   font-weight: 600;
   border-radius: 3px;
@@ -196,9 +201,20 @@ footer {
   color: #171913;
   padding: clamp(9px, 2vh, 20px) 0;
 }
-#answers .sharp {
-  color: #ede9dd;
-  background: #343936;
+#answers button[data-preview]::after {
+  content: attr(data-preview);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: #141715;
+  background: #80e7cf;
+  border-radius: 5px;
+  padding: 4px 0;
+  font-size: 20px;
+  width: 100%;
+  max-width: 64px;
+  pointer-events: none;
 }
 #answers button:active {
   background: #80e7cf;
@@ -281,9 +297,7 @@ dialog #close {
     font-size: 12px;
     padding: 10px 0;
   }
-  #answers:not(:empty) {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
+
   .hud {
     font-size: 12px;
   }
@@ -312,7 +326,6 @@ dialog #close {
     font-size: 14px;
   }
   #answers:not(:empty) {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
     padding: 2px 4px 6px;
   }
   #answers button {
