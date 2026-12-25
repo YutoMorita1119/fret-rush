@@ -1,10 +1,11 @@
-const cache = "fret-rush-v5";
+const cache = "fret-rush-v6";
 const assets = [
   "./",
   "index.html",
-  "style.css?v=5",
+  "style.css?v=6",
   "engine.js",
-  "app.js?v=5",
+  "layout.js",
+  "app.js?v=6",
   "icon.svg",
   "manifest.webmanifest",
 ];

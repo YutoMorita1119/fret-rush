@@ -53,3 +53,33 @@ test("all instruments cover every fret", () => {
       tuning.length * 25,
     );
 });
+
+import { fretLayout } from "./docs/layout.js";
+test("phone uses full width for active range, including high frets", () => {
+  for (const [level, high, from, to] of [
+    [0, false, 0, 5],
+    [1, false, 0, 12],
+    [2, false, 0, 12],
+    [2, true, 13, 24],
+  ]) {
+    const { first, last, edge, fretAt } = fretLayout(600, true, level, high);
+    assert.equal(first, from);
+    assert.equal(last, to);
+    assert.equal(edge(from - 1), 0);
+    assert.equal(edge(to), 600);
+    for (let f = from; f <= to; f++) {
+      assert(edge(f) - edge(f - 1) > 46);
+      assert.equal(fretAt(edge(f) - 1), f);
+      assert.equal(fretAt(edge(f - 1) + 1), f);
+    }
+  }
+});
+test("desktop preserves physical spacing and 24 frets", () => {
+  const { first, last, edge, fretAt } = fretLayout(1232, false, 0, false);
+  assert.equal(first, 0);
+  assert.equal(last, 24);
+  assert.equal(edge(0), 32);
+  assert.equal(edge(12), 832);
+  for (let f = 0; f <= last; f++)
+    assert.equal(fretAt((edge(f) + edge(f - 1)) / 2), f);
+});

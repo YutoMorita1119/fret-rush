@@ -333,3 +333,21 @@ dialog #close {
     font-size: 15px;
   }
 }
+#range:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px 1% 8px;
+}
+#range button {
+  font-size: 14px;
+  background: #292d29;
+  color: #c9cfc8;
+  border-radius: 3px;
+  min-height: 44px;
+}
+#range button[aria-pressed="true"] {
+  background: #ede9dd;
+  color: #171913;
+  font-weight: 650;
+}

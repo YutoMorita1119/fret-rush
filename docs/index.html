@@ -7,7 +7,7 @@
     <title>Fret Rush | 指板トレーニング</title>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon.svg" />
-    <link rel="stylesheet" href="style.css?v=5" />
+    <link rel="stylesheet" href="style.css?v=6" />
   </head>
   <body>
     <main id="setup">
@@ -98,11 +98,14 @@
       </div>
       <div id="board" tabindex="0" role="group" aria-label="指板"></div>
       <div id="answers"></div>
+      <div id="range" hidden role="group" aria-label="表示フレット">
+        <button id="low">0–12F</button><button id="high">13–24F</button>
+      </div>
     </main>
     <dialog id="panel">
       <div id="body"></div>
       <button id="close">閉じる</button>
     </dialog>
-    <script type="module" src="app.js?v=5"></script>
+    <script type="module" src="app.js?v=6"></script>
   </body>
 </html>

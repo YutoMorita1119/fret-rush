@@ -1,3 +1,4 @@
+import { fretLayout } from "./layout.js";
 import {
   instruments,
   names,
@@ -41,7 +42,8 @@ let g,
   frame,
   ctx,
   focusId,
-  centers,
+  layout,
+  highRange,
   vertical,
   results,
   feedback;
@@ -71,6 +73,7 @@ function sound(midi) {
 function reset() {
   cancelAnimationFrame(frame);
   phase = "ready";
+  highRange = false;
   document.querySelector('meta[name="theme-color"]').content = "#f4f0e6";
   now = 0;
   g = game();
@@ -196,17 +199,52 @@ function promptText() {
   ][type];
   $("hint").textContent = feedback;
 }
+function compactScreen() {
+  return Math.min(innerWidth, innerHeight) <= 600 || innerWidth <= 760;
+}
+function setRange(high) {
+  if (phase !== "run") return;
+  highRange = high;
+  focusId = null;
+  promptText();
+  draw();
+}
+$("low").onclick = () => setRange(false);
+$("high").onclick = () => setRange(true);
+
 function draw() {
   if (!q || $("play").hidden) return;
   vertical = data.dir === 2 || (!data.dir && innerWidth < innerHeight);
+  const compact = compactScreen();
+  const high = q.type ? highRange : q.target.f >= 13;
+  const split = compact && level.selectedIndex === 2 && q.type !== 0;
+  $("range").hidden = !split;
+  if (split) {
+    for (const [index, button] of [$("low"), $("high")].entries()) {
+      const selected = Boolean(index) === high;
+      button.setAttribute("aria-pressed", String(selected));
+      button.disabled = phase === "reveal";
+      const remaining = q.correct.filter(
+        (p) => Number(p.f >= 13) === index && !q.found.has(p.id),
+      ).length;
+      const title = index ? "13–24F" : "0–12F";
+      button.textContent = q.type === 2 ? title + "　残り " + remaining : title;
+    }
+  }
   const count = cells.length / 25;
   const w = board.clientWidth,
     h = board.clientHeight;
   const L = (vertical ? h : w) - 38;
   const width = vertical ? w - 48 : h - 32;
   if (L <= 32 || width <= 0) return;
-  const unit = width / count,
-    edge = (f) => 32 + ((L - 32) * (1 - 2 ** (-f / 12))) / 0.75;
+  const unit = width / count;
+  layout = fretLayout(
+    L,
+    compact && !(split && phase === "reveal"),
+    level.selectedIndex,
+    high,
+  );
+  const { first, last, edge } = layout;
   const xy = (a, b) =>
     vertical ? [data.left ? width - b : b, a] : [data.left ? L - a : a, b];
   const pt = (a, b) => xy(a, b).join(" ");
@@ -246,9 +284,8 @@ function draw() {
     '" rx="6" fill="url(#wood)"/>';
   for (let i = 0; i < width; i += 2)
     s += line(0, i, L, i + Math.sin(i) * 2, i % 3 ? "#ffffff08" : "#0002", 1);
-  centers = [];
-  for (let f = 0; f <= 24; f++) {
-    const a = f ? (edge(f - 1) + edge(f)) / 2 : 16;
+  for (let f = first; f <= last; f++) {
+    const a = (edge(f - 1) + edge(f)) / 2;
     s += line(
       edge(f),
       0,
@@ -260,35 +297,41 @@ function draw() {
     if ([3, 5, 7, 9, 12, 15, 17, 19, 21, 24].includes(f)) {
       for (const y of f % 12 ? [0.5] : [0.24, 0.76])
         s += dot(a, width * y, Math.min(6, L / 94), "#e9e4d59a");
-      s += txt(a, width + 14, f, "#b5c0c8", Math.min(12, L / 34));
-    }
-    for (let i = 0; i < count; i++) {
-      const b = unit * (vertical ? count - i - 0.5 : i + 0.5),
-        id = i * 25 + f;
-      centers[id] = { a, b, xy: xy(a, b) };
+      s += txt(
+        a,
+        width + 14,
+        f,
+        "#e5dfcf",
+        compact ? 14 : Math.min(12, L / 34),
+      );
+    } else if (compact && (f === first || f === last)) {
+      s += txt(a, width + 14, f, "#e5dfcf", 14);
     }
   }
+  const stringAt = (i) => unit * (vertical ? count - i - 0.5 : i + 0.5);
   for (let i = 0; i < count; i++) {
-    const b = centers[i * 25].b;
+    const b = stringAt(i);
     s +=
       line(0, b + 2, L, b + 2, "#0007", 2 + i * 0.4) +
       line(0, b, L, b, "#d3c8b7", 1 + i * 0.42) +
       line(0, b, L, b, "#fff9", 0.6);
   }
-  if (level.selectedIndex < 2) {
+  if (!compact && level.selectedIndex < 2) {
     const e = edge([5, 12][level.selectedIndex]);
     s += line((L + e) / 2, 0, (L + e) / 2, width, "#030a13a8", L - e);
   }
   for (const p of cells) {
-    const { a, b } = centers[p.id],
+    if (p.f < first || p.f > last) continue;
+    const a = (edge(p.f - 1) + edge(p.f)) / 2,
+      b = stringAt(p.s),
       target = !q.type && p === q.target,
       found = q.found.has(p.id),
       hover = focusId === p.id;
     if (target || found || hover) {
       const r = Math.min(
-        11,
+        compact ? 17 : 11,
         unit * 0.4,
-        p.f ? Math.max(4, (edge(p.f) - edge(p.f - 1)) * 0.42) : 10,
+        Math.max(4, (edge(p.f) - edge(p.f - 1)) * 0.42),
       );
       const color = hover ? "#fff" : found ? "#77ff97" : "#34ffdf";
       s +=
@@ -364,6 +407,12 @@ function answer(n, p, skip = false) {
       results.push({ ok: !q.errors, time: elapsed });
       next();
     } else {
+      if (
+        compactScreen() &&
+        level.selectedIndex === 2 &&
+        !q.correct.some((x) => !q.found.has(x.id) && x.f >= 13 === highRange)
+      )
+        highRange = !highRange;
       promptText();
       draw();
     }
@@ -579,21 +628,18 @@ function pointer(e) {
     ? board.firstChild.viewBox.baseVal.height - 38
     : board.firstChild.viewBox.baseVal.width - 38;
   const along = vertical ? pt.y : data.left ? svgLength - pt.x : pt.x;
-  const fraction = Math.min(
-    0.75,
-    Math.max(0, ((along - 32) / (svgLength - 32)) * 0.75),
+  const fret = layout.fretAt(along);
+  const count = cells.length / 25;
+  const width = vertical
+    ? svg.viewBox.baseVal.width - 48
+    : svg.viewBox.baseVal.height - 32;
+  const across = vertical ? (data.left ? pt.x : width - pt.x) : pt.y;
+  const row = Math.max(
+    0,
+    Math.min(count - 1, Math.floor((across * count) / width)),
   );
-  const fret = Math.ceil(-12 * Math.log2(1 - fraction));
-  const string = centers.reduce(
-    (a, c, i) => {
-      if (i % 25) return a;
-      const d = Math.abs(vertical ? c.xy[0] - pt.x : c.xy[1] - pt.y);
-      return d < a.d ? { d, i } : a;
-    },
-    { d: Infinity },
-  );
-  if (focusId === string.i + fret) return;
-  focusId = string.i + fret;
+  if (focusId === row * 25 + fret) return;
+  focusId = row * 25 + fret;
   const p = cells[focusId];
   $("hint").textContent = p.s + 1 + "弦 " + p.f + "F";
   draw();
@@ -647,11 +693,13 @@ board.onkeydown = (e) => {
     }
     return;
   }
-  const p = cells[focusId ?? 0],
+  const p = cells[focusId ?? layout.first],
     dx = Number(e.key === "ArrowRight") - Number(e.key === "ArrowLeft"),
     dy = Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp");
   const x = data.left ? -dx : dx;
-  const f = Math.max(0, Math.min(24, p.f + (vertical ? dy : x)));
+  const maxFret = compactScreen() ? [5, 12, 24][level.selectedIndex] : 24;
+  const f = Math.max(0, Math.min(maxFret, p.f + (vertical ? dy : x)));
+  if (compactScreen()) highRange = f >= 13;
   const s = Math.max(
     0,
     Math.min(cells.length / 25 - 1, p.s + (vertical ? -x : dy)),
