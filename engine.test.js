@@ -1,0 +1,6 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {game,hit,miss,positions,instruments,tick} from './docs/engine.js'
+test('C positions',()=>assert.deepEqual([0,1,2].map(l=>positions(instruments['6弦ギター'],l).filter(x=>x.valid&&!x.n).length),[3,6,12]))
+test('completion bonus halves only',()=>{let g=game();for(let i=0;i<3;i++){hit(g,i,i,i,true,i===2);if(i<2)miss(g,i)}assert.equal(g.score,225)})
+test('fever and overtime',()=>{let g=game();for(let i=1;i<=31;i++)hit(g,i,1,0,false,true);assert.equal(g.fever,41);g.end=35;assert(tick(g,35));hit(g,36,1,0,false,true);assert(!tick(g,41))})
