@@ -11,7 +11,7 @@
 - Node.js 22以降で `npm test` を実行します。依存パッケージはありません。
 - `python3 -m http.server 8000 --directory docs` でローカル起動し http://localhost:8000 を開きます。
 - GitHub Pages は Settings → Pages → Deploy from a branch → main → /docs を指定します。以降は main への push で更新されます。
-- アプリ更新時は docs/sw.js のキャッシュ版を上げてください。古いタブを閉じて再度開くと更新が有効になります。
+- アプリ更新時は docs/sw.js のキャッシュ版を上げてください。HTMLのCSS・JSの版番号とプリキャッシュ対象も合わせて更新します。
 
 ## 初版の範囲
 

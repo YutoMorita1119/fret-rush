@@ -1,31 +1,62 @@
-const cache = "fret-rush-v3";
-self.oninstall = (e) =>
-  e.waitUntil(
-    caches
-      .open(cache)
-      .then((c) =>
-        c.addAll([
-          "./",
-          "index.html",
-          "style.css",
-          "engine.js",
-          "app.js",
-          "icon.svg",
-          "manifest.webmanifest",
-        ]),
-      ),
-  );
-self.onactivate = (e) =>
-  e.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((k) => k.startsWith("fret-rush-") && k !== cache)
-            .map((k) => caches.delete(k)),
+const cache = "fret-rush-v4";
+const assets = [
+  "./",
+  "index.html",
+  "style.css?v=4",
+  "engine.js",
+  "app.js?v=4",
+  "icon.svg",
+  "manifest.webmanifest",
+];
+
+self.oninstall = (event) =>
+  event.waitUntil(
+    (async () => {
+      const store = await caches.open(cache);
+      await store.addAll(
+        assets.map(
+          (path) =>
+            new Request(new URL(path, self.location.href), { cache: "reload" }),
         ),
-      ),
+      );
+      await self.skipWaiting();
+    })(),
   );
-self.onfetch = (e) =>
-  e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
+
+self.onactivate = (event) =>
+  event.waitUntil(
+    (async () => {
+      await self.clients.claim();
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith("fret-rush-") && key !== cache)
+          .map((key) => caches.delete(key)),
+      );
+    })(),
+  );
+
+self.onfetch = (event) => {
+  const request = event.request;
+  if (
+    request.method !== "GET" ||
+    !request.url.startsWith(self.registration.scope)
+  )
+    return;
+  event.respondWith(
+    (async () => {
+      const store = await caches.open(cache);
+      const navigation = request.mode === "navigate";
+      try {
+        const response = await fetch(request, { cache: "no-cache" });
+        if (response.ok) return response;
+        if (response.status < 500) return response;
+      } catch {
+        // The installed version remains available offline.
+      }
+      return (
+        (await store.match(navigation ? "./" : request)) || Response.error()
+      );
+    })(),
+  );
+};

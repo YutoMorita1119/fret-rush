@@ -621,7 +621,7 @@ if (window.ResizeObserver) new ResizeObserver(draw).observe(board);
 reset();
 if ("serviceWorker" in navigator)
   navigator.serviceWorker
-    .register("./sw.js")
+    .register("./sw.js", { updateViaCache: "none" })
     .then(() => navigator.serviceWorker.ready)
     .then(() => ($("offline").textContent = "オフライン準備完了"))
     .catch(() => {});
